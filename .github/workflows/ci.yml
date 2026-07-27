@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - elixir: "1.15.8"
+            otp: "26.2"
+            postgres: "14"
+            ecto_sql: "3.11.3"
+          - elixir: "1.17.3"
+            otp: "27.2"
+            postgres: "16"
+            ecto_sql: "3.13.5"
+          - elixir: "1.18.4"
+            otp: "27.3"
+            postgres: "17"
+            ecto_sql: "3.14.0"
+
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pentimento_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      MIX_ENV: test
+      PENTIMENTO_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pentimento_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: erlef/setup-beam@v1
+        with:
+          elixir-version: ${{ matrix.elixir }}
+          otp-version: ${{ matrix.otp }}
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            deps
+            _build
+          key: ${{ runner.os }}-${{ matrix.elixir }}-ecto-${{ matrix.ecto_sql }}-${{ hashFiles('mix.lock') }}
+
+      # The package uses Ecto's query structs at a deliberately narrow boundary.
+      # Test the complete supported range instead of trusting one lockfile.
+      - name: Select Ecto SQL version
+        run: |
+          sed -i 's/>= 3.11.0 and < 3.15.0/== ${{ matrix.ecto_sql }}/' mix.exs
+          mix deps.unlock --all
+      - run: mix deps.get
+      - run: mix format --check-formatted
+      - run: mix compile --warnings-as-errors
+      - run: mix credo --strict
+      - run: mix test
