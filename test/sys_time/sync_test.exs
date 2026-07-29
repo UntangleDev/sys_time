@@ -1,9 +1,9 @@
-defmodule Pentimento.SyncTest do
+defmodule SysTime.SyncTest do
   use ExUnit.Case, async: false
 
   alias Ecto.Adapters.SQL
-  alias Pentimento.Migration
-  alias Pentimento.TestRepo, as: Repo
+  alias SysTime.Migration
+  alias SysTime.TestRepo, as: Repo
 
   setup do
     SQL.query!(
@@ -75,10 +75,10 @@ defmodule Pentimento.SyncTest do
       """
       CREATE VIEW drift_items_v AS
         SELECT id, name, sys_period FROM drift_items
-         WHERE sys_period @> pentimento.as_of()
+         WHERE sys_period @> sys_time.as_of()
         UNION ALL
         SELECT id, name, sys_period FROM drift_items_history
-         WHERE sys_period @> pentimento.as_of()
+         WHERE sys_period @> sys_time.as_of()
       """,
       []
     )
@@ -138,16 +138,16 @@ defmodule Pentimento.SyncTest do
   end
 
   defp columns(table) do
-    Pentimento.Test.columns(Repo, nil, table)
+    SysTime.Test.columns(Repo, nil, table)
   end
 end
 
-defmodule Pentimento.MigrationExecutionTest do
+defmodule SysTime.MigrationExecutionTest do
   use ExUnit.Case, async: false
 
   alias Ecto.Adapters.SQL
-  alias Pentimento.Migration
-  alias Pentimento.TestRepo, as: Repo
+  alias SysTime.Migration
+  alias SysTime.TestRepo, as: Repo
 
   defmodule InstallMigration do
     use Ecto.Migration
@@ -158,7 +158,7 @@ defmodule Pentimento.MigrationExecutionTest do
         "DROP TABLE migration_items"
       )
 
-      Pentimento.Migration.install(:migration_items)
+      SysTime.Migration.install(:migration_items)
     end
   end
 
@@ -187,7 +187,7 @@ defmodule Pentimento.MigrationExecutionTest do
 
     SQL.query!(
       Repo,
-      "ALTER TABLE migration_items DISABLE TRIGGER pentimento_archive",
+      "ALTER TABLE migration_items DISABLE TRIGGER sys_time_archive",
       []
     )
 
@@ -226,7 +226,7 @@ defmodule Pentimento.MigrationExecutionTest do
         Repo,
         """
         ALTER TABLE migration_items
-          ENABLE ALWAYS TRIGGER pentimento_archive
+          ENABLE ALWAYS TRIGGER sys_time_archive
         """,
         []
       )
@@ -250,7 +250,7 @@ defmodule Pentimento.MigrationExecutionTest do
                SELECT tgenabled::text
                  FROM pg_trigger
                 WHERE tgrelid = 'migration_items'::regclass
-                  AND tgname = 'pentimento_archive'
+                  AND tgname = 'sys_time_archive'
                """,
                []
              )

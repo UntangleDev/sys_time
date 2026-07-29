@@ -1,7 +1,7 @@
-defmodule Pentimento.MigrationTest do
+defmodule SysTime.MigrationTest do
   use ExUnit.Case, async: true
 
-  alias Pentimento.Migration
+  alias SysTime.Migration
 
   test "generates the required table objects and ALWAYS triggers" do
     sql = Migration.__sql__(:install, :shareholders, prefix: :public)
@@ -21,7 +21,7 @@ defmodule Pentimento.MigrationTest do
     sql = Migration.__sql__(:sync, :shareholders, prefix: :public)
 
     assert sql =~ "ORDER BY attnum"
-    assert sql =~ "pentimento column drift at position"
+    assert sql =~ "sys_time column drift at position"
     assert sql =~ "ADD COLUMN"
     assert sql =~ "CREATE OR REPLACE VIEW"
     refute sql =~ "DROP VIEW"

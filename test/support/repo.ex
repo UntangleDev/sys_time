@@ -1,9 +1,9 @@
-defmodule Pentimento.TestRepo do
+defmodule SysTime.TestRepo do
   @moduledoc false
 
   use Ecto.Repo,
-    otp_app: :pentimento,
+    otp_app: :sys_time,
     adapter: Ecto.Adapters.Postgres
 
-  use Pentimento.Repo
+  use SysTime.Repo
 end

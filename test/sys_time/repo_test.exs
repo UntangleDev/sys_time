@@ -1,10 +1,10 @@
-defmodule Pentimento.RepoTest do
+defmodule SysTime.RepoTest do
   use ExUnit.Case, async: true
 
   import Ecto.Query
 
   defmodule Item do
-    use Pentimento.Schema
+    use SysTime.Schema
 
     temporal_schema "items" do
       field(:name, :string)
@@ -24,24 +24,24 @@ defmodule Pentimento.RepoTest do
   end
 
   test "recognises only temporal schemas" do
-    assert Pentimento.temporal?(Item)
-    refute Pentimento.temporal?(PlainItem)
-    refute Pentimento.temporal?(:not_a_module)
+    assert SysTime.temporal?(Item)
+    refute SysTime.temporal?(PlainItem)
+    refute SysTime.temporal?(:not_a_module)
   end
 
   test "does not rewrite outside a travel transaction" do
     query = from(item in Item, join: plain in PlainItem, on: plain.id == item.id)
-    assert Pentimento.rewrite(query) == query
+    assert SysTime.rewrite(query) == query
   end
 
   test "period state is local to the calling process" do
-    refute Pentimento.travelling?()
-    assert Pentimento.as_of() == nil
+    refute SysTime.travelling?()
+    assert SysTime.as_of() == nil
   end
 
   test "sandbox detection reads configuration without checking out a connection" do
     assert_raise ArgumentError, ~r/cannot run under/, fn ->
-      Pentimento.travel(SandboxRepo, DateTime.utc_now(), fn -> :unreachable end)
+      SysTime.travel(SandboxRepo, DateTime.utc_now(), fn -> :unreachable end)
     end
   end
 end

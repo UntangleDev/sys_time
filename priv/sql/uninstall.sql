@@ -1,9 +1,9 @@
-DROP FUNCTION pentimento.reject_history_change();
--- pentimento:split
-DROP FUNCTION pentimento.close_history_period();
--- pentimento:split
-DROP FUNCTION pentimento.archive_row();
--- pentimento:split
-DROP FUNCTION pentimento.as_of();
--- pentimento:split
-DROP SCHEMA pentimento;
+DROP FUNCTION sys_time.reject_history_change();
+-- sys_time:split
+DROP FUNCTION sys_time.close_history_period();
+-- sys_time:split
+DROP FUNCTION sys_time.archive_row();
+-- sys_time:split
+DROP FUNCTION sys_time.as_of();
+-- sys_time:split
+DROP SCHEMA sys_time;

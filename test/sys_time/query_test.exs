@@ -1,11 +1,11 @@
-defmodule Pentimento.QueryTest do
+defmodule SysTime.QueryTest do
   use ExUnit.Case, async: true
 
-  alias Pentimento.Period
-  alias Pentimento.Query
+  alias SysTime.Period
+  alias SysTime.Query
 
   defmodule Item do
-    use Pentimento.Schema
+    use SysTime.Schema
 
     temporal_schema "items" do
       field(:name, :string)
@@ -14,7 +14,7 @@ defmodule Pentimento.QueryTest do
   end
 
   defmodule Composite do
-    use Pentimento.Schema
+    use SysTime.Schema
 
     @primary_key false
 

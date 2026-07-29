@@ -2,13 +2,13 @@ import Config
 
 database_url =
   System.get_env(
-    "PENTIMENTO_DATABASE_URL",
-    "postgresql://postgres:postgres@localhost:55432/pentimento_test"
+    "SYS_TIME_DATABASE_URL",
+    "postgresql://postgres:postgres@localhost:55432/sys_time_test"
   )
 
-config :pentimento, ecto_repos: [Pentimento.TestRepo]
+config :sys_time, ecto_repos: [SysTime.TestRepo]
 
-config :pentimento, Pentimento.TestRepo,
+config :sys_time, SysTime.TestRepo,
   url: database_url,
   pool_size: 5,
   show_sensitive_data_on_connection_error: true

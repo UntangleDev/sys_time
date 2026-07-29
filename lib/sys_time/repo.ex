@@ -1,14 +1,14 @@
-defmodule Pentimento.Repo do
+defmodule SysTime.Repo do
   @moduledoc """
   Adds transparent time travel to an `Ecto.Repo`.
 
   Use it immediately after `use Ecto.Repo`:
 
       use Ecto.Repo, otp_app: :my_app, adapter: Ecto.Adapters.Postgres
-      use Pentimento.Repo
+      use SysTime.Repo
 
   The generated `prepare_query/3` remains overridable. A repository with its own
-  hook can call `super/3` to retain Pentimento's source rewrite.
+  hook can call `super/3` to retain SysTime's source rewrite.
   """
 
   defmacro __using__(_opts) do
@@ -23,23 +23,23 @@ defmodule Pentimento.Repo do
               {:ok, result} | {:error, term()}
             when result: term()
       def travel(instant, fun, opts \\ []) do
-        Pentimento.travel(__MODULE__, instant, fun, opts)
+        SysTime.travel(__MODULE__, instant, fun, opts)
       end
 
       @doc """
       Runs `travel/3` and returns the callback result.
 
-      Raises `Pentimento.RollbackError` if the callback explicitly rolls back
+      Raises `SysTime.RollbackError` if the callback explicitly rolls back
       the read-only transaction.
       """
       @spec travel!(DateTime.t(), (-> result), keyword()) :: result
             when result: term()
       def travel!(instant, fun, opts \\ []) do
-        Pentimento.travel!(__MODULE__, instant, fun, opts)
+        SysTime.travel!(__MODULE__, instant, fun, opts)
       end
 
       def prepare_query(_operation, query, opts) do
-        {Pentimento.rewrite(query, __MODULE__), opts}
+        {SysTime.rewrite(query, __MODULE__), opts}
       end
 
       defoverridable prepare_query: 3

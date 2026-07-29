@@ -1,11 +1,11 @@
-defmodule Pentimento.Schema do
+defmodule SysTime.Schema do
   @moduledoc """
   Defines a temporal Ecto schema and its read-only history counterpart.
 
   Use this module instead of `Ecto.Schema`, then call `temporal_schema/2`:
 
       defmodule MyApp.Shareholder do
-        use Pentimento.Schema
+        use SysTime.Schema
 
         temporal_schema "shareholders" do
           field :name, :string
@@ -20,7 +20,7 @@ defmodule Pentimento.Schema do
   defmacro __using__(_opts) do
     quote do
       use Ecto.Schema
-      import Pentimento.Schema, only: [temporal_schema: 2]
+      import SysTime.Schema, only: [temporal_schema: 2]
     end
   end
 
@@ -35,10 +35,10 @@ defmodule Pentimento.Schema do
     quote do
       schema unquote(source) do
         unquote(block)
-        field(:sys_period, Pentimento.Period, read_after_writes: true)
+        field(:sys_period, SysTime.Period, read_after_writes: true)
       end
 
-      Pentimento.Schema.__define_history__(
+      SysTime.Schema.__define_history__(
         __MODULE__,
         unquote(source),
         unquote(Macro.escape(block)),
@@ -46,7 +46,7 @@ defmodule Pentimento.Schema do
       )
 
       @doc false
-      def __pentimento__ do
+      def __sys_time__ do
         %{
           source: unquote(source),
           history: unquote(source <> "_history"),
@@ -77,7 +77,7 @@ defmodule Pentimento.Schema do
         schema unquote(source <> "_history") do
           unquote_splicing(history_primary_key)
           unquote_splicing(history_fields)
-          field(:sys_period, Pentimento.Period)
+          field(:sys_period, SysTime.Period)
         end
       end
 

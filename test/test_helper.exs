@@ -1,12 +1,12 @@
 ExUnit.start()
 
-# Sandbox wraps a test in one outer transaction. Pentimento intentionally
+# Sandbox wraps a test in one outer transaction. SysTime intentionally
 # collapses writes by top-level transaction identity, so sandboxed behavioural
 # coverage would be fictitious.
-{:ok, _repo} = Pentimento.TestRepo.start_link()
+{:ok, _repo} = SysTime.TestRepo.start_link()
 
 alias Ecto.Adapters.SQL
-alias Pentimento.TestRepo
+alias SysTime.TestRepo
 
 for statement <- [
       "DROP TABLE IF EXISTS notes CASCADE",
@@ -14,12 +14,12 @@ for statement <- [
       "DROP TABLE IF EXISTS holdings CASCADE",
       "DROP TABLE IF EXISTS shareholders_history CASCADE",
       "DROP TABLE IF EXISTS shareholders CASCADE",
-      "DROP SCHEMA IF EXISTS pentimento CASCADE"
+      "DROP SCHEMA IF EXISTS sys_time CASCADE"
     ] do
   SQL.query!(TestRepo, statement, [])
 end
 
-for statement <- Pentimento.Migration.__statements__(:up) do
+for statement <- SysTime.Migration.__statements__(:up) do
   SQL.query!(TestRepo, statement, [])
 end
 
@@ -63,6 +63,6 @@ SQL.query!(
 )
 
 for table <- [:shareholders, :holdings],
-    statement <- Pentimento.Migration.__statements__(:install, table) do
+    statement <- SysTime.Migration.__statements__(:install, table) do
   SQL.query!(TestRepo, statement, [])
 end

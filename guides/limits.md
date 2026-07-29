@@ -3,22 +3,22 @@
 ## The Ecto sandbox is incompatible with behavioural tests
 
 `Ecto.Adapters.SQL.Sandbox` holds each test inside one outer transaction.
-Pentimento identifies versions by that top-level transaction, so every later
+SysTime identifies versions by that top-level transaction, so every later
 write in the test is correctly treated as an intermediate, externally invisible
 state. Behavioural tests must use an ordinary pool, run synchronously, and clean
-up explicitly. `Pentimento.travel/4` detects the sandbox by reading
+up explicitly. `SysTime.travel/4` detects the sandbox by reading
 `repo.config()[:pool]`; it never checks out a connection to probe it.
 
 Repository configuration does not include a pool override supplied only to
 `Repo.start_link/1`, and it does not describe a dynamically selected repository.
-Pentimento therefore cannot detect a sandbox introduced only through either
+SysTime therefore cannot detect a sandbox introduced only through either
 mechanism. Do not run behavioural tests through such an override.
 
 ## One transaction creates one visible version
 
 Each live row stores an internal `xid8` from `pg_current_xact_id()`. PostgreSQL
 returns the top-level transaction ID even inside a savepoint. On an update or
-delete, Pentimento compares that ID with the current transaction. If they match,
+delete, SysTime compares that ID with the current transaction. If they match,
 no second history row is written and the existing lower bound is retained. Other
 transactions could never observe the intermediate row image.
 
@@ -43,7 +43,7 @@ reads must reproduce exact MVCC commit visibility at arbitrary wall-clock
 instants, a trigger-only mechanism is insufficient.
 
 `transaction_timestamp()` is also the stable "now" returned by
-`pentimento.as_of()` outside a travel block. It must not identify writers: it is
+`sys_time.as_of()` outside a travel block. It must not identify writers: it is
 constant from transaction start, so an older transaction can observe and
 overwrite a row committed by a transaction with a newer start time.
 
@@ -51,7 +51,7 @@ overwrite a row committed by a transaction with a newer start time.
 
 The trigger uses `INSERT INTO history SELECT ($1).*`. Base and history columns
 must therefore have identical names and PostgreSQL types at identical ordinal
-positions. `Pentimento.Migration.sync/1` can append a missing trailing history
+positions. `SysTime.Migration.sync/1` can append a missing trailing history
 column. It raises on any existing-position mismatch and refuses to remove
 trailing history columns.
 
@@ -83,11 +83,11 @@ requires pruning, run the equivalent of the following with the real cutoff:
 BEGIN;
 LOCK TABLE shareholders_history IN ACCESS EXCLUSIVE MODE;
 ALTER TABLE shareholders_history
-  DISABLE TRIGGER pentimento_history_append_only;
+  DISABLE TRIGGER sys_time_history_append_only;
 DELETE FROM shareholders_history
  WHERE upper(sys_period) < TIMESTAMPTZ '2024-01-01 00:00:00Z';
 ALTER TABLE shareholders_history
-  ENABLE ALWAYS TRIGGER pentimento_history_append_only;
+  ENABLE ALWAYS TRIGGER sys_time_history_append_only;
 COMMIT;
 ```
 
@@ -101,7 +101,7 @@ Travel replaces each live source with a `_v` view containing a filtered
 the branches, but estimates, join order, and aggregate plans can still be worse.
 Use `EXPLAIN (ANALYZE, BUFFERS)` on important travelled queries.
 
-Travel emits `[:pentimento, :travel, :start | :stop | :exception]` events.
+Travel emits `[:sys_time, :travel, :start | :stop | :exception]` events.
 The instant is present in metadata and successful stops include native-unit
 duration, so production applications can measure travel frequency, age, and
 cost without instrumenting individual queries.
@@ -112,11 +112,11 @@ through the union view. A query selecting `s.name` must group both `s.id` and
 travelling.
 
 Ecto association joins are resolved after `prepare_query/3`, too late for a
-source-only rewrite. Pentimento raises when an `assoc/2` target is temporal. Use
+source-only rewrite. SysTime raises when an `assoc/2` target is temporal. Use
 an explicit schema join; ordinary preloads remain supported. Association joins
 to non-temporal schemas remain usable when their owner source preserves its
 schema, including a whole-schema subquery. A schema-less owner raises because
-Pentimento cannot prove the target is non-temporal. Expression subqueries, CTEs,
+SysTime cannot prove the target is non-temporal. Expression subqueries, CTEs,
 and union/intersect combinations are traversed.
 
 ## SQL inspection does not run the Repo hook
@@ -145,17 +145,17 @@ The base trigger deliberately replaces caller-supplied system columns on an
 ordinary insert. Setting `session_replication_role = replica` does not bypass
 an `ENABLE ALWAYS` trigger. `pg_restore --disable-triggers` does use explicit
 `DISABLE TRIGGER ALL`, but restores triggers with `ENABLE TRIGGER ALL`, which
-would downgrade Pentimento's trigger from `ALWAYS` to ordinary `origin` mode.
-Loading base-table data into an already installed Pentimento schema therefore
+would downgrade SysTime's trigger from `ALWAYS` to ordinary `origin` mode.
+Loading base-table data into an already installed SysTime schema therefore
 requires an explicit maintenance sequence:
 
 ```sql
 BEGIN;
-ALTER TABLE shareholders DISABLE TRIGGER pentimento_archive;
+ALTER TABLE shareholders DISABLE TRIGGER sys_time_archive;
 -- Restore complete base and history row images, including sys_period.
 UPDATE shareholders
    SET sys_transaction_id = pg_current_xact_id();
-ALTER TABLE shareholders ENABLE ALWAYS TRIGGER pentimento_archive;
+ALTER TABLE shareholders ENABLE ALWAYS TRIGGER sys_time_archive;
 COMMIT;
 ```
 
@@ -167,9 +167,9 @@ mode:
 
 ```sql
 ALTER TABLE shareholders_history
-  ENABLE ALWAYS TRIGGER pentimento_close_period;
+  ENABLE ALWAYS TRIGGER sys_time_close_period;
 ALTER TABLE shareholders_history
-  ENABLE ALWAYS TRIGGER pentimento_history_append_only;
+  ENABLE ALWAYS TRIGGER sys_time_history_append_only;
 ```
 
 Resetting `sys_transaction_id` is required because transaction IDs belong to a

@@ -1,18 +1,18 @@
-defmodule Pentimento.TestSchemas.Note do
+defmodule SysTime.TestSchemas.Note do
   @moduledoc false
 
   use Ecto.Schema
 
   schema "notes" do
     field(:body, :string)
-    belongs_to(:shareholder, Pentimento.TestSchemas.Shareholder)
+    belongs_to(:shareholder, SysTime.TestSchemas.Shareholder)
   end
 end
 
-defmodule Pentimento.TestSchemas.Holding do
+defmodule SysTime.TestSchemas.Holding do
   @moduledoc false
 
-  use Pentimento.Schema
+  use SysTime.Schema
 
   temporal_schema "holdings" do
     field(:quantity, :integer)
@@ -21,15 +21,15 @@ defmodule Pentimento.TestSchemas.Holding do
   end
 end
 
-defmodule Pentimento.TestSchemas.Shareholder do
+defmodule SysTime.TestSchemas.Shareholder do
   @moduledoc false
 
-  use Pentimento.Schema
+  use SysTime.Schema
 
   temporal_schema "shareholders" do
     field(:name, :string)
-    has_many(:holdings, Pentimento.TestSchemas.Holding)
-    has_many(:notes, Pentimento.TestSchemas.Note)
+    has_many(:holdings, SysTime.TestSchemas.Holding)
+    has_many(:notes, SysTime.TestSchemas.Note)
     timestamps(type: :utc_datetime_usec)
   end
 end

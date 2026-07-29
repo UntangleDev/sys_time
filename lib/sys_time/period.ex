@@ -1,4 +1,4 @@
-defmodule Pentimento.Period do
+defmodule SysTime.Period do
   @moduledoc """
   The system period of one row version.
 
@@ -74,14 +74,14 @@ defmodule Pentimento.Period do
   defp validate(_period), do: :error
 end
 
-defimpl Inspect, for: Pentimento.Period do
+defimpl Inspect, for: SysTime.Period do
   import Inspect.Algebra
 
-  def inspect(%Pentimento.Period{from: from, to: to}, _opts) do
+  def inspect(%SysTime.Period{from: from, to: to}, _opts) do
     destination = if to, do: DateTime.to_iso8601(to), else: "current"
 
     concat([
-      "#Pentimento.Period<",
+      "#SysTime.Period<",
       DateTime.to_iso8601(from),
       " \u2192 ",
       destination,

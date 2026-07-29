@@ -1,9 +1,9 @@
-defmodule Pentimento do
+defmodule SysTime do
   @moduledoc """
   System-versioned temporal tables for Ecto and PostgreSQL.
 
-  See `Pentimento.Schema`, `Pentimento.Repo`, and `Pentimento.Migration` for
-  setup. Explicit temporal reads are available through `Pentimento.Query`.
+  See `SysTime.Schema`, `SysTime.Repo`, and `SysTime.Migration` for
+  setup. Explicit temporal reads are available through `SysTime.Query`.
   """
 
   alias Ecto.Adapters.SQL
@@ -19,26 +19,26 @@ defmodule Pentimento do
         when result: term()
   def travel(repo, %DateTime{} = instant, fun, opts \\ []) when is_function(fun, 0) do
     if travelling?() do
-      raise ArgumentError, "nested Pentimento.travel/4 calls are not supported"
+      raise ArgumentError, "nested SysTime.travel/4 calls are not supported"
     end
 
     if repo.config()[:pool] == Ecto.Adapters.SQL.Sandbox do
       raise ArgumentError,
-            "Pentimento.travel/4 cannot run under Ecto.Adapters.SQL.Sandbox; " <>
+            "SysTime.travel/4 cannot run under Ecto.Adapters.SQL.Sandbox; " <>
               "the sandbox makes every write part of one outer transaction"
     end
 
     if repo.in_transaction?() do
       raise ArgumentError,
-            "Pentimento.travel/4 must own its transaction; " <>
+            "SysTime.travel/4 must own its transaction; " <>
               "it cannot run inside Repo.transaction/2"
     end
 
-    instant = Pentimento.Instant.normalize(instant)
+    instant = SysTime.Instant.normalize(instant)
     query_opts = Keyword.take(opts, [:timeout, :log, :telemetry_options])
     metadata = %{repo: repo, instant: instant}
 
-    :telemetry.span([:pentimento, :travel], metadata, fn ->
+    :telemetry.span([:sys_time, :travel], metadata, fn ->
       result =
         repo.transaction(
           fn ->
@@ -46,7 +46,7 @@ defmodule Pentimento do
 
             SQL.query!(
               repo,
-              "SELECT set_config('pentimento.as_of', $1, true)",
+              "SELECT set_config('sys_time.as_of', $1, true)",
               [DateTime.to_iso8601(instant)],
               query_opts
             )
@@ -69,7 +69,7 @@ defmodule Pentimento do
   @doc """
   Runs `travel/4` and returns the callback result.
 
-  Raises `Pentimento.RollbackError` if the callback explicitly rolls back the
+  Raises `SysTime.RollbackError` if the callback explicitly rolls back the
   read-only transaction.
   """
   @spec travel!(Ecto.Repo.t(), DateTime.t(), (-> result), keyword()) :: result
@@ -77,7 +77,7 @@ defmodule Pentimento do
   def travel!(repo, %DateTime{} = instant, fun, opts \\ []) when is_function(fun, 0) do
     case travel(repo, instant, fun, opts) do
       {:ok, result} -> result
-      {:error, reason} -> raise Pentimento.RollbackError, reason: reason
+      {:error, reason} -> raise SysTime.RollbackError, reason: reason
     end
   end
 
@@ -97,8 +97,8 @@ defmodule Pentimento do
   @doc "Returns whether `schema` was defined with `temporal_schema/2`."
   @spec temporal?(module()) :: boolean()
   def temporal?(schema) when is_atom(schema) do
-    function_exported?(schema, :__pentimento__, 0) or
-      (Code.ensure_loaded?(schema) and function_exported?(schema, :__pentimento__, 0))
+    function_exported?(schema, :__sys_time__, 0) or
+      (Code.ensure_loaded?(schema) and function_exported?(schema, :__sys_time__, 0))
   end
 
   def temporal?(_schema), do: false
@@ -161,7 +161,7 @@ defmodule Pentimento do
 
     if temporal?(related) do
       raise ArgumentError,
-            "Pentimento travel cannot safely plan association join #{inspect(association)}; " <>
+            "SysTime travel cannot safely plan association join #{inspect(association)}; " <>
               "join #{inspect(related)} explicitly"
     end
 
@@ -174,8 +174,8 @@ defmodule Pentimento do
   end
 
   defp rewrite_source({name, schema}) when is_binary(name) and is_atom(schema) do
-    if temporal?(schema) and name == schema.__pentimento__().source do
-      {schema.__pentimento__().view, schema}
+    if temporal?(schema) and name == schema.__sys_time__().source do
+      {schema.__sys_time__().view, schema}
     else
       {name, schema}
     end
@@ -185,7 +185,7 @@ defmodule Pentimento do
   # still makes the intended base source unambiguous.
   defp rewrite_source({nil, schema}) when is_atom(schema) do
     if temporal?(schema) do
-      {schema.__pentimento__().view, schema}
+      {schema.__sys_time__().view, schema}
     else
       {nil, schema}
     end
@@ -221,7 +221,7 @@ defmodule Pentimento do
 
   defp association_schema(_schema, association) do
     raise ArgumentError,
-          "Pentimento travel cannot determine whether association join " <>
+          "SysTime travel cannot determine whether association join " <>
             "#{inspect(association)} is temporal because its source does not " <>
             "preserve a schema; join the related schema explicitly"
   end

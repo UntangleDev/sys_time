@@ -1,6 +1,11 @@
-# Pentimento
+# SysTime
 
-Pentimento adds system-versioned temporal tables to Ecto and PostgreSQL. Normal
+[![Hex.pm](https://img.shields.io/hexpm/v/sys_time.svg)](https://hex.pm/packages/sys_time)
+[![HexDocs](https://img.shields.io/badge/hex-docs-blue.svg)](https://hexdocs.pm/sys_time)
+[![CI](https://github.com/UntangleDev/sys_time/actions/workflows/ci.yml/badge.svg)](https://github.com/UntangleDev/sys_time/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/UntangleDev/sys_time/blob/main/LICENSE)
+
+SysTime adds system-versioned temporal tables to Ecto and PostgreSQL. Normal
 queries still read the live table with no temporal predicate and no extra join.
 Inside `Repo.travel/3`, temporal schemas, preloads, expression subqueries, CTEs,
 and query combinations resolve at the same past instant.
@@ -24,7 +29,7 @@ Repo.all(Shareholder)
 
 Use `Repo.travel!/3` when the callback does not deliberately call
 `Repo.rollback/1`. An explicit rollback raises
-`%Pentimento.RollbackError{reason: reason}`:
+`%SysTime.RollbackError{reason: reason}`:
 
 ```elixir
 holders =
@@ -36,22 +41,30 @@ holders =
 The additional `s.name` grouping is required because PostgreSQL does not carry
 a base table's primary-key functional dependency through a `UNION ALL` view.
 Use explicit schema joins as shown above. Ecto resolves `assoc/2` joins after
-repository query preparation, so Pentimento raises when their target is temporal
+repository query preparation, so SysTime raises when their target is temporal
 rather than silently mixing a historical parent with current children.
 `Repo.preload/2` is supported.
 
 ## Installation
 
-The minimum supported database version is PostgreSQL 14. CI exercises
-PostgreSQL 14, 16, and 17; PostgreSQL 12 and earlier lack the `xid8` transaction
-identity used by the write trigger.
+| Component | Supported versions |
+| --- | --- |
+| Elixir | `>= 1.15 and < 2.0` |
+| Ecto SQL | `>= 3.11 and < 3.15` |
+| Postgrex | `>= 0.19 and < 1.0` |
+| PostgreSQL | 14 through 18 |
 
-Add Pentimento to `mix.exs`:
+PostgreSQL 14 is the minimum supported database version and reaches upstream
+end-of-life on 12 November 2026. CI exercises PostgreSQL 14, 16, 17, and 18.
+PostgreSQL 12 and earlier lack the `xid8` transaction identity used by the write
+trigger; PostgreSQL 13 has already reached upstream end-of-life.
+
+Add SysTime to `mix.exs`:
 
 ```elixir
 def deps do
   [
-    {:pentimento, "~> 0.1.0"}
+    {:sys_time, "~> 0.1.0"}
   ]
 end
 ```
@@ -64,18 +77,18 @@ defmodule MyApp.Repo do
     otp_app: :my_app,
     adapter: Ecto.Adapters.Postgres
 
-  use Pentimento.Repo
+  use SysTime.Repo
 end
 ```
 
-Install Pentimento's shared database functions once:
+Install SysTime's shared database functions once:
 
 ```elixir
-defmodule MyApp.Repo.Migrations.InstallPentimento do
+defmodule MyApp.Repo.Migrations.InstallSysTime do
   use Ecto.Migration
 
   def change do
-    Pentimento.Migration.up()
+    SysTime.Migration.up()
   end
 end
 ```
@@ -83,7 +96,7 @@ end
 Then generate a migration for each existing table:
 
 ```console
-mix pentimento.gen.migration shareholders
+mix sys_time.gen.migration shareholders
 ```
 
 The generated migration calls only `install/2`; the shared migration above must
@@ -91,11 +104,11 @@ run first. Or write the table migration directly:
 
 ```elixir
 def change do
-  Pentimento.Migration.install(:shareholders)
+  SysTime.Migration.install(:shareholders)
 end
 ```
 
-`up/0` installs the shared `pentimento` database schema and the `btree_gist`
+`up/0` installs the shared `sys_time` database schema and the `btree_gist`
 extension. `install/2` adds `sys_period` and an internal transaction-identity
 column, creates `shareholders_history`, `shareholders_v`, and
 `shareholders_all`, and installs three `ENABLE ALWAYS` triggers. Call `down/0`
@@ -105,7 +118,7 @@ only after every temporal table has been uninstalled.
 
 ```elixir
 defmodule MyApp.Shareholder do
-  use Pentimento.Schema
+  use SysTime.Schema
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
@@ -119,7 +132,7 @@ defmodule MyApp.Shareholder do
 end
 ```
 
-Pentimento generates `MyApp.Shareholder.History`. It has the same persisted
+SysTime generates `MyApp.Shareholder.History`. It has the same persisted
 fields but no primary key and no associations. A `belongs_to` becomes its plain
 foreign-key field; resolving associations from a historical row would otherwise
 silently return current data.
@@ -129,15 +142,15 @@ silently return current data.
 Explicit helpers work without a travel block:
 
 ```elixir
-versions = Repo.all(Pentimento.Query.versions(Shareholder, shareholder_id))
-history = Repo.all(Pentimento.Query.history(Shareholder, shareholder_id))
-old = Repo.one(Pentimento.Query.at(Shareholder, shareholder_id, instant))
-changes = Pentimento.Query.diff(Repo, Shareholder, shareholder_id)
+versions = Repo.all(SysTime.Query.versions(Shareholder, shareholder_id))
+history = Repo.all(SysTime.Query.history(Shareholder, shareholder_id))
+old = Repo.one(SysTime.Query.at(Shareholder, shareholder_id, instant))
+changes = SysTime.Query.diff(Repo, Shareholder, shareholder_id)
 changed_rows =
-  Repo.all(Pentimento.Query.changed(Shareholder, window_start, window_end))
+  Repo.all(SysTime.Query.changed(Shareholder, window_start, window_end))
 
 snapshot_changes =
-  Pentimento.Query.diff(
+  SysTime.Query.diff(
     Repo,
     Shareholder,
     shareholder_id,
@@ -163,10 +176,10 @@ map; it raises if the entity is absent at either instant.
 
 Every `travel/3` and `travel!/3` call emits a standard Telemetry span:
 
-- `[:pentimento, :travel, :start]` includes `:repo` and the normalized
+- `[:sys_time, :travel, :start]` includes `:repo` and the normalized
   `:instant`.
-- `[:pentimento, :travel, :stop]` adds `:outcome` and measures `:duration`.
-- `[:pentimento, :travel, :exception]` follows Telemetry's standard exception
+- `[:sys_time, :travel, :stop]` adds `:outcome` and measures `:duration`.
+- `[:sys_time, :travel, :exception]` follows Telemetry's standard exception
   metadata when the transaction or callback raises.
 
 ## Schema changes and `sync/1`
@@ -181,7 +194,7 @@ def up do
   end
 
   flush()
-  Pentimento.Migration.sync(:shareholders)
+  SysTime.Migration.sync(:shareholders)
 end
 ```
 
@@ -192,9 +205,29 @@ delete historical data. Use explicit `up/0` and `down/0` migrations for temporal
 schema changes. `sync/1` preserves view identities, grants, and dependent views
 with `CREATE OR REPLACE VIEW`.
 
-`Pentimento.Test.drift_tests/2` generates checks for positional identity,
+`SysTime.Test.drift_tests/2` generates checks for positional identity,
 history-schema fields, the primary-key overlap constraint, and all three
 `ENABLE ALWAYS` triggers.
+
+## Testing
+
+Generate database-installation drift checks for every temporal schema:
+
+```elixir
+defmodule MyApp.SysTimeDriftTest do
+  use ExUnit.Case, async: false
+  import SysTime.Test
+
+  drift_tests MyApp.Shareholder, MyApp.Repo
+end
+```
+
+Tests which create versions or call `travel/3` cannot run through
+`Ecto.Adapters.SQL.Sandbox`. The sandbox makes every test write part of one
+outer transaction, while SysTime deliberately exposes at most one version per
+top-level transaction. Run behavioural tests synchronously with an ordinary
+pool and clean up explicitly. See
+[Limits and operational semantics](guides/limits.md#the-ecto-sandbox-is-incompatible-with-behavioural-tests).
 
 ## Costs
 

@@ -1,15 +1,15 @@
-defmodule Pentimento.IntegrationTest do
+defmodule SysTime.IntegrationTest do
   use ExUnit.Case, async: false
 
   import Ecto.Query
 
   alias Ecto.Adapters.SQL
-  alias Pentimento.Period
-  alias Pentimento.Query
-  alias Pentimento.TestRepo, as: Repo
-  alias Pentimento.TestSchemas.Holding
-  alias Pentimento.TestSchemas.Note
-  alias Pentimento.TestSchemas.Shareholder
+  alias SysTime.Period
+  alias SysTime.Query
+  alias SysTime.TestRepo, as: Repo
+  alias SysTime.TestSchemas.Holding
+  alias SysTime.TestSchemas.Note
+  alias SysTime.TestSchemas.Shareholder
 
   setup do
     on_exit(fn ->
@@ -143,14 +143,14 @@ defmodule Pentimento.IntegrationTest do
 
     {:ok, final} =
       Repo.transaction(fn ->
-        SQL.query!(Repo, "SAVEPOINT pentimento_inner", [])
+        SQL.query!(Repo, "SAVEPOINT sys_time_inner", [])
 
         intermediate =
           shareholder
           |> Ecto.Changeset.change(name: "intermediate")
           |> Repo.update!()
 
-        SQL.query!(Repo, "RELEASE SAVEPOINT pentimento_inner", [])
+        SQL.query!(Repo, "RELEASE SAVEPOINT sys_time_inner", [])
 
         intermediate
         |> Ecto.Changeset.change(name: "final")
@@ -412,7 +412,7 @@ defmodule Pentimento.IntegrationTest do
       end)
     end
 
-    refute Pentimento.travelling?()
+    refute SysTime.travelling?()
   end
 
   test "travel rejects an ordinary surrounding transaction before changing it" do
@@ -574,8 +574,8 @@ defmodule Pentimento.IntegrationTest do
       :telemetry.attach_many(
         handler_id,
         [
-          [:pentimento, :travel, :start],
-          [:pentimento, :travel, :stop]
+          [:sys_time, :travel, :start],
+          [:sys_time, :travel, :stop]
         ],
         fn event, measurements, metadata, pid ->
           send(pid, {:travel_telemetry, event, measurements, metadata})
@@ -590,28 +590,28 @@ defmodule Pentimento.IntegrationTest do
                Repo.get!(Shareholder, shareholder.id).name
              end)
 
-    assert_receive {:travel_telemetry, [:pentimento, :travel, :start],
+    assert_receive {:travel_telemetry, [:sys_time, :travel, :start],
                     %{monotonic_time: monotonic_time, system_time: system_time},
                     %{repo: Repo, instant: ^instant}}
 
     assert is_integer(monotonic_time)
     assert is_integer(system_time)
 
-    assert_receive {:travel_telemetry, [:pentimento, :travel, :stop], %{duration: duration},
+    assert_receive {:travel_telemetry, [:sys_time, :travel, :stop], %{duration: duration},
                     %{repo: Repo, instant: ^instant, outcome: :ok}}
 
     assert is_integer(duration)
 
     error =
-      assert_raise Pentimento.RollbackError, ~r/rolled back: :cancelled/, fn ->
+      assert_raise SysTime.RollbackError, ~r/rolled back: :cancelled/, fn ->
         Repo.travel!(instant, fn -> Repo.rollback(:cancelled) end)
       end
 
     assert error.reason == :cancelled
 
-    assert_receive {:travel_telemetry, [:pentimento, :travel, :start], _, _}
+    assert_receive {:travel_telemetry, [:sys_time, :travel, :start], _, _}
 
-    assert_receive {:travel_telemetry, [:pentimento, :travel, :stop], _, %{outcome: :error}}
+    assert_receive {:travel_telemetry, [:sys_time, :travel, :stop], _, %{outcome: :error}}
   end
 
   defp insert_shareholder!(name) do

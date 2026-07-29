@@ -1,10 +1,10 @@
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
--- pentimento:split
-CREATE SCHEMA IF NOT EXISTS pentimento;
+-- sys_time:split
+CREATE SCHEMA IF NOT EXISTS sys_time;
 
--- pentimento:split
-CREATE OR REPLACE FUNCTION pentimento.as_of()
+-- sys_time:split
+CREATE OR REPLACE FUNCTION sys_time.as_of()
 RETURNS timestamptz
 LANGUAGE sql
 STABLE
@@ -12,13 +12,13 @@ PARALLEL SAFE
 SET search_path = pg_catalog
 AS $function$
   SELECT COALESCE(
-    NULLIF(current_setting('pentimento.as_of', true), '')::timestamptz,
+    NULLIF(current_setting('sys_time.as_of', true), '')::timestamptz,
     transaction_timestamp()
   )
 $function$;
 
--- pentimento:split
-CREATE OR REPLACE FUNCTION pentimento.archive_row()
+-- sys_time:split
+CREATE OR REPLACE FUNCTION sys_time.archive_row()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = pg_catalog
@@ -61,7 +61,7 @@ BEGIN
 
       IF primary_key_changed THEN
         RAISE EXCEPTION
-          'pentimento primary key %.% may not be changed',
+          'sys_time primary key %.% may not be changed',
           TG_TABLE_SCHEMA,
           primary_key_column
           USING ERRCODE = '27000';
@@ -109,8 +109,8 @@ BEGIN
 END
 $function$;
 
--- pentimento:split
-CREATE OR REPLACE FUNCTION pentimento.close_history_period()
+-- sys_time:split
+CREATE OR REPLACE FUNCTION sys_time.close_history_period()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = pg_catalog
@@ -135,15 +135,15 @@ BEGIN
 END
 $function$;
 
--- pentimento:split
-CREATE OR REPLACE FUNCTION pentimento.reject_history_change()
+-- sys_time:split
+CREATE OR REPLACE FUNCTION sys_time.reject_history_change()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = pg_catalog
 AS $function$
 BEGIN
   RAISE EXCEPTION
-    'pentimento history table %.% is append-only',
+    'sys_time history table %.% is append-only',
     TG_TABLE_SCHEMA,
     TG_TABLE_NAME
     USING ERRCODE = '55000';

@@ -1,12 +1,12 @@
-defmodule Pentimento.DriftTest do
+defmodule SysTime.DriftTest do
   use ExUnit.Case, async: false
 
-  import Pentimento.Test
+  import SysTime.Test
 
   alias Ecto.Adapters.SQL
-  alias Pentimento.TestRepo
-  alias Pentimento.TestSchemas.Holding
-  alias Pentimento.TestSchemas.Shareholder
+  alias SysTime.TestRepo
+  alias SysTime.TestSchemas.Holding
+  alias SysTime.TestSchemas.Shareholder
 
   drift_tests Shareholder, TestRepo
   drift_tests Holding, TestRepo
@@ -18,7 +18,7 @@ defmodule Pentimento.DriftTest do
       CREATE TRIGGER application_trigger
         BEFORE UPDATE ON shareholders
         FOR EACH ROW
-        EXECUTE FUNCTION pentimento.archive_row('shareholders_history', 'id')
+        EXECUTE FUNCTION sys_time.archive_row('shareholders_history', 'id')
       """,
       []
     )
@@ -27,15 +27,15 @@ defmodule Pentimento.DriftTest do
       SQL.query!(TestRepo, "DROP TRIGGER IF EXISTS application_trigger ON shareholders", [])
     end)
 
-    assert Pentimento.Test.triggers(
+    assert SysTime.Test.triggers(
              TestRepo,
              nil,
              "shareholders",
              "shareholders_history"
            ) == [
-             {"pentimento_archive", "A"},
-             {"pentimento_close_period", "A"},
-             {"pentimento_history_append_only", "A"}
+             {"sys_time_archive", "A"},
+             {"sys_time_close_period", "A"},
+             {"sys_time_history_append_only", "A"}
            ]
   end
 end

@@ -1,7 +1,7 @@
-defmodule Pentimento.PeriodTest do
+defmodule SysTime.PeriodTest do
   use ExUnit.Case, async: true
 
-  alias Pentimento.Period
+  alias SysTime.Period
 
   @from ~U[2025-03-14 16:00:00.000000Z]
   @to ~U[2025-03-15 16:00:00.000000Z]
@@ -43,6 +43,6 @@ defmodule Pentimento.PeriodTest do
 
   test "has a compact inspect representation" do
     assert inspect(%Period{from: @from, to: nil}) ==
-             "#Pentimento.Period<2025-03-14T16:00:00.000000Z \u2192 current>"
+             "#SysTime.Period<2025-03-14T16:00:00.000000Z \u2192 current>"
   end
 end

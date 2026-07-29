@@ -1,4 +1,4 @@
-defmodule Pentimento.Migration do
+defmodule SysTime.Migration do
   @moduledoc """
   PostgreSQL migration helpers. Install shared functions with `up/0`, then call
   `install/2` after creating each base table. `sync/1` accepts only trailing
@@ -13,8 +13,8 @@ defmodule Pentimento.Migration do
   @external_resource @uninstall_path
   @install_sql File.read!(@install_path)
   @uninstall_sql File.read!(@uninstall_path)
-  @install_statements String.split(@install_sql, ~r/^-- pentimento:split\s*$/m, trim: true)
-  @uninstall_statements String.split(@uninstall_sql, ~r/^-- pentimento:split\s*$/m, trim: true)
+  @install_statements String.split(@install_sql, ~r/^-- sys_time:split\s*$/m, trim: true)
+  @uninstall_statements String.split(@uninstall_sql, ~r/^-- sys_time:split\s*$/m, trim: true)
 
   @identifier ~r/\A[a-z_][a-z0-9_]*\z/
   @max_identifier_bytes 63
@@ -130,11 +130,11 @@ defmodule Pentimento.Migration do
         AND upper_inf(sys_period)
       );
 
-    -- pentimento:split
+    -- sys_time:split
     CREATE TABLE #{names.history}
       (LIKE #{names.table} INCLUDING STORAGE);
 
-    -- pentimento:split
+    -- sys_time:split
     ALTER TABLE #{names.history}
       ADD CHECK (
         NOT isempty(sys_period)
@@ -144,8 +144,8 @@ defmodule Pentimento.Migration do
         AND NOT upper_inf(sys_period)
       );
 
-    -- pentimento:split
-    DO $pentimento$
+    -- sys_time:split
+    DO $sys_time$
     DECLARE
       base_table regclass := #{table_literal}::regclass;
       history_table regclass := #{history_literal}::regclass;
@@ -172,7 +172,7 @@ defmodule Pentimento.Migration do
 
       IF primary_key_columns IS NULL THEN
         RAISE NOTICE
-          'pentimento: %.% has no primary key; skipping history overlap constraint',
+          'sys_time: %.% has no primary key; skipping history overlap constraint',
           #{literal(names.table_name)},
           #{literal(names.history_name)};
       ELSE
@@ -195,77 +195,77 @@ defmodule Pentimento.Migration do
       END IF;
 
       EXECUTE format(
-        'CREATE TRIGGER pentimento_archive
+        'CREATE TRIGGER sys_time_archive
            BEFORE INSERT OR UPDATE OR DELETE ON %s
            FOR EACH ROW
-           EXECUTE FUNCTION pentimento.archive_row(%s)',
+           EXECUTE FUNCTION sys_time.archive_row(%s)',
         base_table,
         trigger_arguments
       );
 
       -- ALWAYS also fires during logical-replication apply with role = replica.
       EXECUTE format(
-        'ALTER TABLE %s ENABLE ALWAYS TRIGGER pentimento_archive',
+        'ALTER TABLE %s ENABLE ALWAYS TRIGGER sys_time_archive',
         base_table
       );
     END
-    $pentimento$;
+    $sys_time$;
 
-    -- pentimento:split
+    -- sys_time:split
     CREATE VIEW #{names.view} AS
       SELECT * FROM #{names.table}
-       WHERE sys_period @> pentimento.as_of()
+       WHERE sys_period @> sys_time.as_of()
       UNION ALL
       SELECT * FROM #{names.history}
-       WHERE sys_period @> pentimento.as_of();
+       WHERE sys_period @> sys_time.as_of();
 
-    -- pentimento:split
+    -- sys_time:split
     CREATE VIEW #{names.all} AS
       SELECT * FROM #{names.table}
       UNION ALL
       SELECT * FROM #{names.history};
 
-    -- pentimento:split
-    CREATE TRIGGER pentimento_close_period
+    -- sys_time:split
+    CREATE TRIGGER sys_time_close_period
       BEFORE INSERT ON #{names.history}
       FOR EACH ROW
-      EXECUTE FUNCTION pentimento.close_history_period();
+      EXECUTE FUNCTION sys_time.close_history_period();
 
-    -- pentimento:split
+    -- sys_time:split
     ALTER TABLE #{names.history}
-      ENABLE ALWAYS TRIGGER pentimento_close_period;
+      ENABLE ALWAYS TRIGGER sys_time_close_period;
 
-    -- pentimento:split
-    CREATE TRIGGER pentimento_history_append_only
+    -- sys_time:split
+    CREATE TRIGGER sys_time_history_append_only
       BEFORE UPDATE OR DELETE ON #{names.history}
       FOR EACH ROW
-      EXECUTE FUNCTION pentimento.reject_history_change();
+      EXECUTE FUNCTION sys_time.reject_history_change();
 
-    -- pentimento:split
+    -- sys_time:split
     ALTER TABLE #{names.history}
-      ENABLE ALWAYS TRIGGER pentimento_history_append_only;
+      ENABLE ALWAYS TRIGGER sys_time_history_append_only;
     """
   end
 
   defp uninstall_sql(names) do
     """
     DROP VIEW #{names.all};
-    -- pentimento:split
+    -- sys_time:split
     DROP VIEW #{names.view};
-    -- pentimento:split
-    DROP TRIGGER pentimento_archive ON #{names.table};
-    -- pentimento:split
+    -- sys_time:split
+    DROP TRIGGER sys_time_archive ON #{names.table};
+    -- sys_time:split
     DROP TABLE #{names.history};
-    -- pentimento:split
+    -- sys_time:split
     ALTER TABLE #{names.table} DROP COLUMN sys_transaction_id;
-    -- pentimento:split
+    -- sys_time:split
     ALTER TABLE #{names.table} DROP COLUMN sys_period;
     """
   end
 
   defp sync_sql(names) do
     """
-    DO $pentimento$
+    DO $sys_time$
     DECLARE
       base_table regclass := #{literal(names.table)}::regclass;
       history_table regclass := #{literal(names.history)}::regclass;
@@ -305,7 +305,7 @@ defmodule Pentimento.Migration do
           IF base_names[position] <> history_names[position]
              OR base_types[position] <> history_types[position] THEN
             RAISE EXCEPTION
-              'pentimento column drift at position %: base %.%, history %.%',
+              'sys_time column drift at position %: base %.%, history %.%',
               position,
               base_names[position],
               base_types[position],
@@ -328,21 +328,21 @@ defmodule Pentimento.Migration do
         END LOOP;
       ELSIF history_count > base_count THEN
         RAISE EXCEPTION
-          'pentimento history has % trailing column(s); remove them explicitly',
+          'sys_time history has % trailing column(s); remove them explicitly',
           history_count - base_count;
       END IF;
     END
-    $pentimento$;
+    $sys_time$;
 
-    -- pentimento:split
+    -- sys_time:split
     CREATE OR REPLACE VIEW #{names.view} AS
       SELECT * FROM #{names.table}
-       WHERE sys_period @> pentimento.as_of()
+       WHERE sys_period @> sys_time.as_of()
       UNION ALL
       SELECT * FROM #{names.history}
-       WHERE sys_period @> pentimento.as_of();
+       WHERE sys_period @> sys_time.as_of();
 
-    -- pentimento:split
+    -- sys_time:split
     CREATE OR REPLACE VIEW #{names.all} AS
       SELECT * FROM #{names.table}
       UNION ALL
@@ -381,7 +381,7 @@ defmodule Pentimento.Migration do
   end
 
   defp statements(sql) do
-    String.split(sql, ~r/^\s*-- pentimento:split\s*$/m, trim: true)
+    String.split(sql, ~r/^\s*-- sys_time:split\s*$/m, trim: true)
   end
 
   defp reversible(up, down) do

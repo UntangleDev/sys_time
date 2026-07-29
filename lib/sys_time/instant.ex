@@ -1,4 +1,4 @@
-defmodule Pentimento.Instant do
+defmodule SysTime.Instant do
   @moduledoc false
 
   @spec normalize(DateTime.t()) :: DateTime.t()

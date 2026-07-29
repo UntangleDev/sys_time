@@ -23,13 +23,17 @@ jobs:
             otp: "27.3"
             postgres: "17"
             ecto_sql: "3.14.0"
+          - elixir: "1.20.2"
+            otp: "28.0"
+            postgres: "18"
+            ecto_sql: "3.14.0"
 
     services:
       postgres:
         image: postgres:${{ matrix.postgres }}
         env:
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: pentimento_test
+          POSTGRES_DB: sys_time_test
         ports:
           - 5432:5432
         options: >-
@@ -40,7 +44,7 @@ jobs:
 
     env:
       MIX_ENV: test
-      PENTIMENTO_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pentimento_test
+      SYS_TIME_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sys_time_test
 
     steps:
       - uses: actions/checkout@v4
@@ -68,3 +72,27 @@ jobs:
       - run: mix compile --warnings-as-errors
       - run: mix credo --strict
       - run: mix test
+
+  release-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: erlef/setup-beam@v1
+        with:
+          elixir-version: "1.20.2"
+          otp-version: "28.0"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            deps
+            _build
+          key: ${{ runner.os }}-release-elixir-1.20.2-otp-28.0-${{ hashFiles('mix.lock') }}
+
+      - run: mix deps.get
+      - run: mix hex.audit
+      - run: mix docs
+      - run: mix dialyzer
+      - run: mix hex.build --unpack

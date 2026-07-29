@@ -1,8 +1,21 @@
-defmodule Pentimento.Test do
+defmodule SysTime.Test do
   @moduledoc "Generates database drift tests for a temporal schema."
 
   alias Ecto.Adapters.SQL
 
+  @doc """
+  Generates ExUnit tests for a temporal schema's database installation.
+
+      defmodule MyApp.SysTimeDriftTest do
+        use ExUnit.Case, async: false
+        import SysTime.Test
+
+        drift_tests MyApp.Shareholder, MyApp.Repo
+      end
+
+  The generated tests verify positional column identity, history-schema fields,
+  the primary-key overlap constraint, and all three `ENABLE ALWAYS` triggers.
+  """
   defmacro drift_tests(schema, repo) do
     schema = Macro.expand(schema, __CALLER__)
     repo = Macro.expand(repo, __CALLER__)
@@ -11,40 +24,40 @@ defmodule Pentimento.Test do
       test "#{inspect(unquote(schema))} base and history columns match positionally" do
         schema = unquote(schema)
         repo = unquote(repo)
-        metadata = schema.__pentimento__()
+        metadata = schema.__sys_time__()
 
-        assert Pentimento.Test.columns(repo, schema.__schema__(:prefix), metadata.source) ==
-                 Pentimento.Test.columns(repo, schema.__schema__(:prefix), metadata.history)
+        assert SysTime.Test.columns(repo, schema.__schema__(:prefix), metadata.source) ==
+                 SysTime.Test.columns(repo, schema.__schema__(:prefix), metadata.history)
       end
 
       test "#{inspect(unquote(schema))} history schema contains every persisted field" do
         schema = unquote(schema)
-        history_fields = schema.__pentimento__().history_schema.__schema__(:fields)
+        history_fields = schema.__sys_time__().history_schema.__schema__(:fields)
         assert schema.__schema__(:fields) -- history_fields == []
       end
 
       test "#{inspect(unquote(schema))} has temporal constraints and triggers" do
         schema = unquote(schema)
         repo = unquote(repo)
-        metadata = schema.__pentimento__()
+        metadata = schema.__sys_time__()
 
         if Enum.any?(schema.__schema__(:primary_key)) do
-          assert Pentimento.Test.exclusion_constraint?(
+          assert SysTime.Test.exclusion_constraint?(
                    repo,
                    schema.__schema__(:prefix),
                    metadata.history
                  )
         end
 
-        assert Pentimento.Test.triggers(
+        assert SysTime.Test.triggers(
                  repo,
                  schema.__schema__(:prefix),
                  metadata.source,
                  metadata.history
                ) == [
-                 {"pentimento_archive", "A"},
-                 {"pentimento_close_period", "A"},
-                 {"pentimento_history_append_only", "A"}
+                 {"sys_time_archive", "A"},
+                 {"sys_time_close_period", "A"},
+                 {"sys_time_history_append_only", "A"}
                ]
       end
     end
@@ -76,9 +89,9 @@ defmodule Pentimento.Test do
     sources = [qualified(prefix, source), qualified(prefix, history)]
 
     names = [
-      "pentimento_archive",
-      "pentimento_close_period",
-      "pentimento_history_append_only"
+      "sys_time_archive",
+      "sys_time_close_period",
+      "sys_time_history_append_only"
     ]
 
     %{rows: rows} =

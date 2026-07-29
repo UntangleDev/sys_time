@@ -1,4 +1,4 @@
-defmodule Pentimento.Query do
+defmodule SysTime.Query do
   @moduledoc """
   Explicit temporal queries which do not require a `Repo.travel/3` block.
 
@@ -48,7 +48,7 @@ defmodule Pentimento.Query do
   @spec at(module(), term(), DateTime.t()) :: Ecto.Query.t()
   def at(schema, id, %DateTime{} = instant) do
     {primary_key, metadata} = metadata!(schema)
-    instant = Pentimento.Instant.normalize(instant)
+    instant = SysTime.Instant.normalize(instant)
 
     from(row in {metadata.all, metadata.history_schema},
       where:
@@ -137,6 +137,11 @@ defmodule Pentimento.Query do
           %{atom() => %{from: term(), to: term()}}
   def diff(repo, schema, id, from, to), do: diff(repo, schema, id, from, to, [])
 
+  @doc """
+  Compares the entity snapshots at two instants with options.
+
+  `:ignore` defaults to `#{inspect(@default_ignored_fields)}`.
+  """
   @spec diff(
           Ecto.Repo.t(),
           module(),
@@ -170,8 +175,8 @@ defmodule Pentimento.Query do
   end
 
   defp window!(from, to) do
-    from = Pentimento.Instant.normalize(from)
-    to = Pentimento.Instant.normalize(to)
+    from = SysTime.Instant.normalize(from)
+    to = SysTime.Instant.normalize(to)
 
     if DateTime.before?(from, to) do
       {from, to}
@@ -198,10 +203,10 @@ defmodule Pentimento.Query do
   end
 
   defp temporal_metadata!(schema) do
-    if Pentimento.temporal?(schema) do
-      schema.__pentimento__()
+    if SysTime.temporal?(schema) do
+      schema.__sys_time__()
     else
-      raise ArgumentError, "#{inspect(schema)} is not a Pentimento temporal schema"
+      raise ArgumentError, "#{inspect(schema)} is not a SysTime temporal schema"
     end
   end
 end

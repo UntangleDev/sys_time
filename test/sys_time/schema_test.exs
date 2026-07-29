@@ -1,4 +1,4 @@
-defmodule Pentimento.SchemaTest do
+defmodule SysTime.SchemaTest do
   use ExUnit.Case, async: true
 
   defmodule Company do
@@ -18,7 +18,7 @@ defmodule Pentimento.SchemaTest do
   end
 
   defmodule Shareholder do
-    use Pentimento.Schema
+    use SysTime.Schema
 
     @primary_key {:id, :binary_id, autogenerate: true}
     @foreign_key_type :binary_id
@@ -34,7 +34,7 @@ defmodule Pentimento.SchemaTest do
   end
 
   test "defines temporal metadata and the system period" do
-    assert Shareholder.__pentimento__() == %{
+    assert Shareholder.__sys_time__() == %{
              source: "shareholders",
              history: "shareholders_history",
              view: "shareholders_v",
@@ -43,7 +43,7 @@ defmodule Pentimento.SchemaTest do
            }
 
     assert :sys_period in Shareholder.__schema__(:fields)
-    assert Shareholder.__schema__(:type, :sys_period) == Pentimento.Period
+    assert Shareholder.__schema__(:type, :sys_period) == SysTime.Period
   end
 
   test "history has no primary key or associations" do
@@ -67,7 +67,7 @@ defmodule Pentimento.SchemaTest do
       Code.compile_quoted(
         quote do
           defmodule unquote(module) do
-            use Pentimento.Schema
+            use SysTime.Schema
 
             temporal_schema "invalid" do
               index(:not_a_schema_node)

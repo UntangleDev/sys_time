@@ -1,17 +1,22 @@
-defmodule Pentimento.MixProject do
+defmodule SysTime.MixProject do
   use Mix.Project
+
+  @version "0.1.0"
+  @source_url "https://github.com/UntangleDev/sys_time"
 
   def project do
     [
-      app: :pentimento,
-      version: "0.1.0",
+      app: :sys_time,
+      version: @version,
       elixir: "~> 1.15",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       description: description(),
       package: package(),
-      name: "Pentimento",
+      name: "SysTime",
+      source_url: @source_url,
+      homepage_url: @source_url,
       docs: docs(),
       dialyzer: [plt_add_apps: [:mix]]
     ]
@@ -40,16 +45,21 @@ defmodule Pentimento.MixProject do
 
   defp package do
     [
-      licenses: ["Apache-2.0"],
-      links: %{"HexDocs" => "https://hexdocs.pm/pentimento"},
-      files: ~w(lib priv/sql guides mix.exs README.md LICENSE .formatter.exs)
+      licenses: ["MIT"],
+      links: %{
+        "GitHub" => @source_url,
+        "Changelog" => "#{@source_url}/blob/main/CHANGELOG.md",
+        "HexDocs" => "https://hexdocs.pm/sys_time"
+      },
+      files: ~w(lib priv/sql guides mix.exs README.md CHANGELOG.md LICENSE .formatter.exs)
     ]
   end
 
   defp docs do
     [
       main: "readme",
-      extras: ["README.md", "guides/limits.md"]
+      source_ref: "v#{@version}",
+      extras: ["README.md", "CHANGELOG.md", "guides/limits.md"]
     ]
   end
 
