@@ -5,7 +5,7 @@ defmodule SysTime.TestSchemas.Note do
 
   schema "notes" do
     field(:body, :string)
-    belongs_to(:shareholder, SysTime.TestSchemas.Shareholder)
+    field(:shareholder_id, :id)
   end
 end
 
